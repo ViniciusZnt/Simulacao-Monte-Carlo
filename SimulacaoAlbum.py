@@ -121,8 +121,8 @@ resultados_10k = rodar_simulacoes_individuais(10_000)
 print(f"[10.000 simulações] Média: {resultados_10k.mean():.1f}  |  "
       f"Desvio padrão: {resultados_10k.std():.1f}")
 
-np.save("/home/claude/monte_carlo/resultados_1k.npy", resultados_1k)
-np.save("/home/claude/monte_carlo/resultados_10k.npy", resultados_10k)
+np.save("Graficos/resultados_1k.npy", resultados_1k)
+np.save("Graficos/resultados_10k.npy", resultados_10k)
 
 # Percentil 5% e 95% (faixa "onde 90% dos colecionadores caem")
 p5_10k, p95_10k = np.percentile(resultados_10k, [5, 95])
@@ -173,7 +173,7 @@ def plotar_distribuicao(resultados, titulo_sufixo, nome_arquivo):
                 bbox=dict(boxstyle="circle,pad=0.45", facecolor="#C8960C", edgecolor="none"),
                 annotation_clip=False)
 
-    fig.savefig(f"/home/claude/monte_carlo/{nome_arquivo}", dpi=150)
+    fig.savefig(f"Graficos/{nome_arquivo}", dpi=150)
     plt.close(fig)
 
     print(f"\n--- Estatísticas ({titulo_sufixo}) ---")
@@ -234,7 +234,7 @@ print("\nNOTA MATEMÁTICA: o total de pacotes para o GRUPO fechar o álbum é qu
       "número de pacotes (e custo) que CADA PESSOA precisa bancar individualmente, "
       "já que o esforço de coletar é dividido entre os membros do grupo.")
 
-np.save("/home/claude/monte_carlo/curva_media_pacotes.npy", curva_media_pacotes)
+np.save("Graficos/curva_media_pacotes.npy", curva_media_pacotes)
 
 # ========================================================================
 # GRÁFICO — SLIDE 9: Curva de Coleta (esquerda) + Rendimento da Colaboração (direita)
@@ -283,7 +283,7 @@ for bar, valor in zip(bars, valores_grupo):
 
 fig.suptitle("Curva de Coleta e o Impacto das Trocas", fontsize=15, fontweight="bold", color="#1B2A41")
 fig.tight_layout(rect=[0, 0, 1, 0.95])
-fig.savefig("/home/claude/monte_carlo/slide9_curva_e_trocas.png", dpi=150)
+fig.savefig("Graficos/slide9_curva_e_trocas.png", dpi=150)
 plt.close(fig)
 
 
@@ -293,38 +293,53 @@ plt.close(fig)
 # Este gráfico não é fruto de simulação (é dado histórico real de preço),
 # mas é incluído aqui para fechar o conjunto visual da apresentação.
 
-anos = ["2014", "2018", "2022", "2026"]
-precos_usd = [0.80, 1.04, 1.08, 1.50]
-cores = ["#1B2A41", "#1B2A41", "#1B2A41", "#C8960C"]
-
-fig, ax = plt.subplots(figsize=(9, 6))
-bars = ax.bar(anos, precos_usd, color=cores, edgecolor="#0E1622", linewidth=1)
-for bar, preco in zip(bars, precos_usd):
-    ax.text(bar.get_x() + bar.get_width() / 2, preco + 0.03, f"US$ {preco:.2f}",
+anos = ["2002", "2006", "2010", "2014", "2018", "2022", "2026"]
+precos_brl = [0.50, 0.60, 0.75, 1.00, 2.00, 4.00, 7.00]
+cores = ["#1B2A41"] * (len(anos) - 1) + ["#C8960C"]
+ 
+ 
+fig, ax = plt.subplots(figsize=(12, 7))
+bars = ax.bar(anos, precos_brl, color=cores, edgecolor="#0E1622", linewidth=1)
+ 
+# Rótulo de valor acima de cada barra. Offset proporcional ao maior valor,
+# em vez de fixo (+0.03), pra não ficar minúsculo/colado numa escala maior.
+y_max = max(precos_brl)
+offset = y_max * 0.02
+for bar, preco in zip(bars, precos_brl):
+    ax.text(bar.get_x() + bar.get_width() / 2, preco + offset, f"US$ {preco:.2f}",
             ha="center", fontsize=12, fontweight="bold", color="#1B2A41")
-
-# seta de variação % entre 2022 e 2026, posicionada ao lado direito da última barra
-variacao = (precos_usd[-1] / precos_usd[-2] - 1) * 100
-x_seta = 3.42
+ 
+# Seta de variação % entre os DOIS ÚLTIMOS anos da lista (não mais hardcoded).
+variacao = (precos_brl[-1] / precos_brl[-2] - 1) * 100
+x_seta = len(anos) - 1 + 0.42
+y_seta_topo = precos_brl[-1]   # antes era fixo em 1.50
+y_seta_base = precos_brl[-2]   # antes era fixo em 1.08
+ 
 ax.annotate(
-    "", xy=(x_seta, 1.50), xytext=(x_seta, 1.08),
-    arrowprops=dict(arrowstyle="<->", color="#C8960C", linewidth=1.8)
+    "", xy=(x_seta, y_seta_topo), xytext=(x_seta, y_seta_base),
+    arrowprops=dict(arrowstyle="<->", color="#C8960C", linewidth=2.2, mutation_scale=18)
 )
-ax.text(x_seta + 0.12, 1.29, f"+{variacao:.0f}%", color="#C8960C", fontsize=13,
-        fontweight="bold", va="center")
-ax.set_xlim(-0.6, 4.0)
-
+# Texto com caixa (bbox) ancorando visualmente na seta, em vez de ficar solto
+ax.text(x_seta + 0.15, (y_seta_topo + y_seta_base) / 2, f"+{variacao:.0f}%",
+        color="#C8960C", fontsize=14, fontweight="bold", va="center", ha="left",
+        bbox=dict(boxstyle="round,pad=0.25", facecolor="white",
+                  edgecolor="#C8960C", linewidth=1))
+ 
+# +1.4 (em vez de +0.9) dá espaço extra à direita pra seta e texto não cortarem
+ax.set_xlim(-0.6, len(anos) - 1 + 1.4)
+ 
 ax.set_ylabel("Price in US$", fontsize=11)
 ax.set_title("O Contexto Histórico: Preço dos Pacotinhos", fontsize=14, fontweight="bold", color="#1B2A41")
-ax.set_ylim(0, 1.8)
+ax.set_ylim(0, y_max * 1.25)
 ax.grid(axis="y", alpha=0.3)
 fig.tight_layout()
-fig.savefig("/home/claude/monte_carlo/slide5_preco_historico.png", dpi=150)
+fig.savefig("Graficos/slide5_preco_historico.png", dpi=150)
 plt.close(fig)
+ 
 
 
 print("\n" + "=" * 70)
-print("CONCLUÍDO! Arquivos gerados em /home/claude/monte_carlo/:")
+print("CONCLUÍDO! Arquivos gerados em Graficos/:")
 print("  - slide5_preco_historico.png")
 print("  - slide8_distribuicao_1000.png")
 print("  - slide8_distribuicao_10000.png")
